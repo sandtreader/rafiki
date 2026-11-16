@@ -266,8 +266,8 @@ export default function BasicForm<T>({
               const allItems = allItemsForField[String(field.key)];
               return (
                 allItems && (
-                  <FormControl>
-                    <InputLabel id={`{field.label}-select-label`}>
+                  <FormControl key={String(field.key)}>
+                    <InputLabel id={`${field.label}-select-label`}>
                       {field.label}
                     </InputLabel>
                     <Select
@@ -356,8 +356,8 @@ export default function BasicForm<T>({
             // Enum?
             if (field.enumType) {
               return (
-                <FormControl>
-                  <InputLabel id={`{field.label}-select-label`}>
+                <FormControl key={String(field.key)}>
+                  <InputLabel id={`${field.label}-select-label`}>
                     {field.label}
                   </InputLabel>
                   <Select
