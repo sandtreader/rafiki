@@ -32,10 +32,6 @@ type FrameworkProps = {
   /** Hide the drawer Log out button - for apps which provide their own way
       to log out, e.g. via headerStatus */
   hideLogout?: boolean;
-  /** Full dotted ID of the menu item to open on login (e.g. 'home' or
-      'admin.users') - ignored if the session's capabilities hide it.
-      Without it the content pane is empty until an item is chosen */
-  defaultItemId?: string;
 };
 
 // App bar height - also used for the spacers below it
@@ -49,7 +45,6 @@ const Framework: React.FunctionComponent<FrameworkProps> = ({
   onSessionChange,
   headerStatus,
   hideLogout,
-  defaultItemId,
 }) => {
   // Session state
   const [session, setSession] = useState<SessionState>();
@@ -82,17 +77,18 @@ const Framework: React.FunctionComponent<FrameworkProps> = ({
     console.log(`Logging in ${userId} with ${password}`);
     const session = await authProvider?.login(userId, password);
 
-    // Every login starts afresh: on the default item if this session may
-    // see it, otherwise on nothing - never on the last session's page
+    // Every login starts afresh: on the menu's default item (isDefault) if
+    // this session may see one, otherwise on nothing - never on the last
+    // session's page
     let initialState: MenuState = {};
-    if (session?.loggedIn && menu && defaultItemId) {
+    if (session?.loggedIn && menu) {
       const visible = MenuStructure.fromLiteral(menu);
       visible.filterWithCapabilities(session.capabilities || []);
-      const item = visible.findItem(defaultItemId);
-      if (item)
+      const found = visible.findDefault();
+      if (found)
         initialState = {
-          selectedItemId: defaultItemId,
-          content: item.resolveContent(),
+          selectedItemId: found.fullId,
+          content: found.item.resolveContent(),
         };
     }
     setMenuState(initialState);

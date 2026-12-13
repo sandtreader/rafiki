@@ -54,15 +54,8 @@ The top-level `Framework` component provides the app shell (AppBar + Drawer + co
   menuProvider={menuProvider}
   title="My Portal"
   onSessionChange={(session) => console.log(session)}
-  defaultItemId="dashboard"
 />
 ```
-
-`defaultItemId` names the menu item to open on login, as its full dotted ID
-(`'dashboard'`, or `'admin.users'` for a nested item, whose parents are
-unfolded). It is skipped if the session's capabilities hide it. Without it,
-the content pane stays empty until an item is chosen. Each login starts
-afresh, so the previous session's page is never shown to the next.
 
 ### Authentication providers
 
@@ -97,6 +90,7 @@ const menu = MenuStructure.fromLiteral({
 - `icon` — Material Design icon name
 - `requirements` — glob patterns matched against the session's capabilities array; item is hidden if the user lacks a matching capability
 - `content` — JSX element or factory function `(item: MenuStructure) => JSX.Element`
+- `isDefault` — open this item on login, unfolding its parents if nested. Without one the content pane stays empty until an item is chosen. If several items are marked, the first the session's capabilities allow (depth-first) wins, so a restricted page can fall back to a general one. Each login starts afresh, never on the previous session's page.
 
 Menus support dynamic loading (webpack dynamic imports) — see `src/example/App.tsx`.
 

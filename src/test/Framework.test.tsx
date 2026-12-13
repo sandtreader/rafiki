@@ -72,13 +72,12 @@ test('it hides the drawer Log out button with hideLogout', async () => {
   ).not.toBeInTheDocument();
 });
 
-const defaultMenu = () =>
+const defaultMenu = (marks: { home?: boolean; users?: boolean } = {}) =>
   new StaticMenuProvider(
     MenuStructure.fromLiteral({
       id: '',
       name: '',
       children: [
-        { id: 'home', name: 'Home', content: <h1>Home page</h1> },
         {
           id: 'admin',
           name: 'Admin',
@@ -88,8 +87,15 @@ const defaultMenu = () =>
               id: 'users',
               name: 'Users',
               content: (item: MenuStructure) => <h1>{item.name} page</h1>,
+              isDefault: marks.users,
             },
           ],
+        },
+        {
+          id: 'home',
+          name: 'Home',
+          content: <h1>Home page</h1>,
+          isDefault: marks.home,
         },
       ],
     }),
@@ -105,13 +111,15 @@ async function logInAs(userId: string, password: string) {
   return user;
 }
 
-describe('Framework defaultItemId', () => {
-  it('shows nothing until a menu item is chosen when no default is set', async () => {
+const auth = () => new FakeAuthenticationProvider();
+
+describe('default menu item (isDefault)', () => {
+  it('shows nothing until a menu item is chosen when none is marked', async () => {
     render(
       <Framework
-        authProvider={new FakeAuthenticationProvider()}
+        authProvider={auth()}
         menuProvider={defaultMenu()}
-        title="Test"
+        title="T"
       />,
     );
     await logInAs('admin', 'admin');
@@ -119,13 +127,12 @@ describe('Framework defaultItemId', () => {
     expect(screen.queryByText('Home page')).not.toBeInTheDocument();
   });
 
-  it('opens on the default item after login', async () => {
+  it('opens on the marked item after login', async () => {
     render(
       <Framework
-        authProvider={new FakeAuthenticationProvider()}
-        menuProvider={defaultMenu()}
-        title="Test"
-        defaultItemId="home"
+        authProvider={auth()}
+        menuProvider={defaultMenu({ home: true })}
+        title="T"
       />,
     );
     await logInAs('admin', 'admin');
@@ -135,13 +142,12 @@ describe('Framework defaultItemId', () => {
     ).not.toBeNull();
   });
 
-  it('accepts a nested item, opening its parent and resolving content functions', async () => {
+  it('opens a nested item, unfolding its parent and resolving content functions', async () => {
     render(
       <Framework
-        authProvider={new FakeAuthenticationProvider()}
-        menuProvider={defaultMenu()}
-        title="Test"
-        defaultItemId="admin.users"
+        authProvider={auth()}
+        menuProvider={defaultMenu({ users: true })}
+        title="T"
       />,
     );
     await logInAs('admin', 'admin');
@@ -149,27 +155,25 @@ describe('Framework defaultItemId', () => {
     expect(screen.getByText('Users')).toBeVisible();
   });
 
-  it('ignores a default the session may not see', async () => {
+  it('skips a marked item the session may not see, falling back to the next', async () => {
     render(
       <Framework
-        authProvider={new FakeAuthenticationProvider()}
-        menuProvider={defaultMenu()}
-        title="Test"
-        defaultItemId="admin.users"
+        authProvider={auth()}
+        menuProvider={defaultMenu({ users: true, home: true })}
+        title="T"
       />,
     );
     await logInAs('test', 'foo');
-    await screen.findByText('Home');
+    expect(await screen.findByText('Home page')).toBeInTheDocument();
     expect(screen.queryByText('Users page')).not.toBeInTheDocument();
   });
 
   it('returns to the default on the next login, not the last page', async () => {
     render(
       <Framework
-        authProvider={new FakeAuthenticationProvider()}
-        menuProvider={defaultMenu()}
-        title="Test"
-        defaultItemId="home"
+        authProvider={auth()}
+        menuProvider={defaultMenu({ home: true })}
+        title="T"
       />,
     );
     const user = await logInAs('admin', 'admin');
