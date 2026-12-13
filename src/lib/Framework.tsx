@@ -76,6 +76,22 @@ const Framework: React.FunctionComponent<FrameworkProps> = ({
   const submitLogin = async () => {
     console.log(`Logging in ${userId} with ${password}`);
     const session = await authProvider?.login(userId, password);
+
+    // Every login starts afresh: on the menu's default item (isDefault) if
+    // this session may see one, otherwise on nothing - never on the last
+    // session's page
+    let initialState: MenuState = {};
+    if (session?.loggedIn && menu) {
+      const visible = MenuStructure.fromLiteral(menu);
+      visible.filterWithCapabilities(session.capabilities || []);
+      const found = visible.findDefault();
+      if (found)
+        initialState = {
+          selectedItemId: found.fullId,
+          content: found.item.resolveContent(),
+        };
+    }
+    setMenuState(initialState);
     setSession(session);
     if (onSessionChange) onSessionChange(session);
   };

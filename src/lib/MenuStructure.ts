@@ -23,6 +23,10 @@ export default class MenuStructure {
   /** Capabilities required - if multiple, all must be satified (AND) */
   public requirements?: Array<string>;
 
+  /** Open this item on login. If several are marked, the first one the
+   *  session's capabilities allow (depth-first) wins */
+  public isDefault?: boolean;
+
   /** Whether this item is hidden */
   public hidden: boolean = false;
 
@@ -44,6 +48,7 @@ export default class MenuStructure {
     }
     ms.content = data.content;
     ms.requirements = data.requirements;
+    if (data.isDefault) ms.isDefault = true;
     return ms;
   }
 
@@ -73,6 +78,28 @@ export default class MenuStructure {
       // If it's new, just add it
       if (!merged) this.children.push(otherChild);
     }
+  }
+
+  /** Find the first visible item marked isDefault, depth-first, with its
+   *  full dotted ID as Menu builds them (e.g. 'admin.users') */
+  findDefault(
+    parentId: string = '',
+  ): { item: MenuStructure; fullId: string } | undefined {
+    for (const child of this.children ?? []) {
+      if (child.hidden) continue;
+      const fullId = parentId ? `${parentId}.${child.id}` : child.id;
+      if (child.isDefault) return { item: child, fullId };
+      const found = child.findDefault(fullId);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  /** The content to show for this item, calling a content factory if set */
+  resolveContent(): JSX.Element | undefined {
+    return typeof this.content === 'function'
+      ? this.content(this)
+      : this.content;
   }
 
   /** Filter with a set of capability patterns
