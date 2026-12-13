@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import Framework from '../lib/Framework';
 import FakeAuthenticationProvider from '../lib/FakeAuthenticationProvider';
+import MenuStructure from '../lib/MenuStructure';
 import StaticMenuProvider from '../lib/StaticMenuProvider';
 import SessionState from '../lib/SessionState';
 import { exampleMenu } from '../test/ExampleMenuStructure';
@@ -69,4 +70,115 @@ test('it hides the drawer Log out button with hideLogout', async () => {
   expect(
     screen.queryByRole('button', { name: 'Log out' }),
   ).not.toBeInTheDocument();
+});
+
+const defaultMenu = () =>
+  new StaticMenuProvider(
+    MenuStructure.fromLiteral({
+      id: '',
+      name: '',
+      children: [
+        { id: 'home', name: 'Home', content: <h1>Home page</h1> },
+        {
+          id: 'admin',
+          name: 'Admin',
+          requirements: ['admin'],
+          children: [
+            {
+              id: 'users',
+              name: 'Users',
+              content: (item: MenuStructure) => <h1>{item.name} page</h1>,
+            },
+          ],
+        },
+      ],
+    }),
+  );
+
+async function logInAs(userId: string, password: string) {
+  const user = userEvent.setup();
+  // Rafiki keeps the user name across a log out
+  await user.clear(screen.getByLabelText(/User name/));
+  await user.type(screen.getByLabelText(/User name/), userId);
+  await user.type(screen.getByLabelText(/Password/), password);
+  await user.click(screen.getByRole('button', { name: 'Log in' }));
+  return user;
+}
+
+describe('Framework defaultItemId', () => {
+  it('shows nothing until a menu item is chosen when no default is set', async () => {
+    render(
+      <Framework
+        authProvider={new FakeAuthenticationProvider()}
+        menuProvider={defaultMenu()}
+        title="Test"
+      />,
+    );
+    await logInAs('admin', 'admin');
+    await screen.findByText('Home');
+    expect(screen.queryByText('Home page')).not.toBeInTheDocument();
+  });
+
+  it('opens on the default item after login', async () => {
+    render(
+      <Framework
+        authProvider={new FakeAuthenticationProvider()}
+        menuProvider={defaultMenu()}
+        title="Test"
+        defaultItemId="home"
+      />,
+    );
+    await logInAs('admin', 'admin');
+    expect(await screen.findByText('Home page')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('menuitem.home').querySelector('.Mui-selected'),
+    ).not.toBeNull();
+  });
+
+  it('accepts a nested item, opening its parent and resolving content functions', async () => {
+    render(
+      <Framework
+        authProvider={new FakeAuthenticationProvider()}
+        menuProvider={defaultMenu()}
+        title="Test"
+        defaultItemId="admin.users"
+      />,
+    );
+    await logInAs('admin', 'admin');
+    expect(await screen.findByText('Users page')).toBeInTheDocument();
+    expect(screen.getByText('Users')).toBeVisible();
+  });
+
+  it('ignores a default the session may not see', async () => {
+    render(
+      <Framework
+        authProvider={new FakeAuthenticationProvider()}
+        menuProvider={defaultMenu()}
+        title="Test"
+        defaultItemId="admin.users"
+      />,
+    );
+    await logInAs('test', 'foo');
+    await screen.findByText('Home');
+    expect(screen.queryByText('Users page')).not.toBeInTheDocument();
+  });
+
+  it('returns to the default on the next login, not the last page', async () => {
+    render(
+      <Framework
+        authProvider={new FakeAuthenticationProvider()}
+        menuProvider={defaultMenu()}
+        title="Test"
+        defaultItemId="home"
+      />,
+    );
+    const user = await logInAs('admin', 'admin');
+    await user.click(await screen.findByText('Admin'));
+    await user.click(screen.getByText('Users'));
+    expect(await screen.findByText('Users page')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await logInAs('admin', 'admin');
+    expect(await screen.findByText('Home page')).toBeInTheDocument();
+    expect(screen.queryByText('Users page')).not.toBeInTheDocument();
+  });
 });

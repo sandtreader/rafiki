@@ -75,6 +75,24 @@ export default class MenuStructure {
     }
   }
 
+  /** Find a visible descendant by its full dotted ID (as Menu builds them,
+   *  e.g. 'admin.users'); undefined if absent or hidden anywhere on the path */
+  findItem(fullId: string): MenuStructure | undefined {
+    let item: MenuStructure | undefined = this;
+    for (const id of fullId.split('.')) {
+      item = item.children?.find((child) => child.id === id);
+      if (!item || item.hidden) return undefined;
+    }
+    return item;
+  }
+
+  /** The content to show for this item, calling a content factory if set */
+  resolveContent(): JSX.Element | undefined {
+    return typeof this.content === 'function'
+      ? this.content(this)
+      : this.content;
+  }
+
   /** Filter with a set of capability patterns
    * Sets the hidden flag if not wanted
    */

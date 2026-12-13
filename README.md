@@ -54,8 +54,15 @@ The top-level `Framework` component provides the app shell (AppBar + Drawer + co
   menuProvider={menuProvider}
   title="My Portal"
   onSessionChange={(session) => console.log(session)}
+  defaultItemId="dashboard"
 />
 ```
+
+`defaultItemId` names the menu item to open on login, as its full dotted ID
+(`'dashboard'`, or `'admin.users'` for a nested item, whose parents are
+unfolded). It is skipped if the session's capabilities hide it. Without it,
+the content pane stays empty until an item is chosen. Each login starts
+afresh, so the previous session's page is never shown to the next.
 
 ### Authentication providers
 

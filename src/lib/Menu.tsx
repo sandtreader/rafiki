@@ -27,7 +27,14 @@ const Menu: React.FunctionComponent<MenuProps> = ({
   state,
   setState,
 }) => {
-  const [opened, setOpened] = useState<{ [id: string]: boolean }>();
+  // Start with the ancestors of any preselected item unfolded, so it shows
+  const [opened, setOpened] = useState<{ [id: string]: boolean }>(() => {
+    const initial: { [id: string]: boolean } = {};
+    const parts = state.selectedItemId?.split('.') ?? [];
+    for (let i = 1; i < parts.length; i++)
+      initial[parts.slice(0, i).join('.')] = true;
+    return initial;
+  });
 
   // Higher-order function to handle click on a given item ID
   const clickHandlerFn =
@@ -48,14 +55,10 @@ const Menu: React.FunctionComponent<MenuProps> = ({
         });
       }
 
-      const content =
-        item.content && typeof item.content == 'function'
-          ? item.content(item)
-          : item.content;
       setState((state) => ({
         ...state,
         selectedItemId: fullId,
-        content: content,
+        content: item.resolveContent(),
       }));
     };
 
