@@ -9,6 +9,10 @@
     "dashboard"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sandtreader/rafiki.git"
+  },
   "version": "0.4.1",
   "type": "module",
   "main": "./dist/rafiki.cjs",

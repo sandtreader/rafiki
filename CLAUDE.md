@@ -15,7 +15,7 @@ Rafiki (`@sandtreader/rafiki`) — a lightweight React framework for building ad
 - `npm run build` — build the example app to build/ (not published)
 - `npm run build:lib` — build the library to dist/ (ESM + CJS + types, via vite.lib.config.ts)
 - `npm run watch:lib` — watch mode for library build
-- `npm run publish:lib` — build + publish to npm
+- `npm run publish:lib` — build + publish to npm by hand; normal releases are `npm version <level> && git push --follow-tags`, which publishes from `.github/workflows/publish.yml` (npm trusted publishing)
 
 ## Architecture
 
