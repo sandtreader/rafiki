@@ -13,7 +13,7 @@
     "type": "git",
     "url": "git+https://github.com/sandtreader/rafiki.git"
   },
-  "version": "0.4.1",
+  "version": "0.4.2",
   "type": "module",
   "main": "./dist/rafiki.cjs",
   "module": "./dist/rafiki.js",
