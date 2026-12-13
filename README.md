@@ -151,5 +151,18 @@ npm test             # run tests (watch mode)
 npm run lint         # check formatting
 npm run format       # auto-format
 npm run build:lib    # build library to dist/
-npm run publish:lib  # build + publish to npm
+npm run publish:lib  # build + publish to npm by hand (fallback)
 ```
+
+### Releasing
+
+Releases publish from GitHub Actions (`.github/workflows/publish.yml`) via
+npm trusted publishing, with provenance, when a version tag is pushed:
+
+```bash
+npm version minor        # or patch/major: bumps package.json, commits, tags vX.Y.Z
+git push --follow-tags
+```
+
+The workflow refuses a tag that doesn't match `package.json`, and runs lint,
+type check, tests and the library build before publishing.

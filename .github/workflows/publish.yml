@@ -1,0 +1,41 @@
+# Publish @sandtreader/rafiki to npm when a version tag is pushed:
+#   npm version minor   # or patch/major - bumps package.json and tags vX.Y.Z
+#   git push --follow-tags
+# Uses npm trusted publishing (OIDC): no npm token is stored anywhere. The
+# trusted publisher on npmjs.com names this file, so keep it as publish.yml.
+
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for npm trusted publishing and provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # ships npm 11; trusted publishing needs >= 11.5.1
+          registry-url: https://registry.npmjs.org
+
+      - name: Tag matches package.json version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test -- run
+      - run: npm run build:lib
+      - run: npm publish --access public
